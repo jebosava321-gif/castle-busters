@@ -28,9 +28,9 @@ function clean(s) {
   const cnt = (v) => Math.max(0, Math.min(999, parseInt(v, 10) || 0));
   const person = (p) => (p && String(p.n || "").trim() ? { n: String(p.n).trim().slice(0, 20), id: String(p.id || "").slice(0, 40), w: cnt(p.w), l: cnt(p.l) } : null);
   const champs = (Array.isArray(s.champs) ? s.champs : []).slice(-200)
-    .map((c) => ({ name: String((c && c.name) || "").slice(0, 20), t: Number(c && c.t) || 0, id: String((c && c.id) || "").slice(0, 40), k: num(c && c.k), w: cnt(c && c.w), l: cnt(c && c.l), p2: person(c && c.p2), p3: person(c && c.p3) }))
+    .map((c) => ({ name: String((c && c.name) || "").slice(0, 20), t: Number(c && c.t) || 0, id: String((c && c.id) || "").slice(0, 40), k: num(c && c.k), w: cnt(c && c.w), l: cnt(c && c.l), p2: person(c && c.p2), p3: person(c && c.p3), tn: String((c && c.tn) || "").slice(0, 40), ru: String((c && c.ru) || "").slice(0, 1000) }))
     .filter((c) => c.name);
-  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size };
+  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "" };
 }
 
 module.exports = async (req, res) => {
