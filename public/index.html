@@ -111,6 +111,7 @@ h3{margin:0 0 12px;font-family:var(--disp);font-weight:800;font-size:22px}
   <div style="height:14px"></div>
   <div class="seg" id="seg"><button data-n="8">8 Players</button><button data-n="12">12 Players</button><button data-n="16">16 Players</button></div>
   <div class="seg" id="seg2" style="margin-left:8px"><button data-n="2">First to 2 wins</button><button data-n="3">First to 3 wins</button></div>
+  <div class="seg" id="seg3" style="margin-left:8px;display:none"><button data-n="1">1 qualifier</button><button data-n="2">2 qualifiers</button></div>
   <div class="mgrid" id="names"></div>
   <div class="bar">
     <button class="btn pri" id="shuffle">🔀 Shuffle Players</button>
@@ -135,7 +136,7 @@ h3{margin:0 0 12px;font-family:var(--disp);font-weight:800;font-size:22px}
 <div class="modal" id="modal"><div class="mb"><h3 id="mtitle">📜 Rules</h3><div id="mbody"></div><div class="mact"><button class="btn pri" id="msave" style="display:none">Save</button><button class="btn" id="mclose">Close</button></div></div></div>
 </div>
 <script>
-var N=3;
+var N=3,QN=2;
 var DEFAULT_RULES="100 lvl system only\nFights to 3 win. Loser left.\nDC doesn't count, except you will kill all staff or destroy 100% of castle.\nBoth opponents must take a record and post it.";
 var size=8;
 function blankNames(){var a=[];for(var i=0;i<size;i++)a.push("");return a}
@@ -148,7 +149,7 @@ try{pw=localStorage.getItem('cb-admin')}catch(e){}
 function save(){schedule()}
 function schedule(){if(!canWrite)return;clearTimeout(wT);wT=setTimeout(function(){wT=null;push()},500)}
 function api(body){return fetch('/api/state',{method:'POST',headers:{'content-type':'application/json','x-admin-password':pw||''},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){j.status=r.status;return j})})}
-function cur(){return {names:names,sc:sc,videos:videos,startedAt:startedAt,finishedAt:finishedAt,champs:champs,size:size,tname:tname,rules:rules,gord:gord,need:N}}
+function cur(){return {names:names,sc:sc,videos:videos,startedAt:startedAt,finishedAt:finishedAt,champs:champs,size:size,tname:tname,rules:rules,gord:gord,need:N,qn:QN}}
 function push(){
   if(saving){dirtyW=true;return}
   saving=true;last=JSON.stringify(cur());
@@ -163,9 +164,9 @@ function load(){
   if(canWrite&&(saving||wT||dirtyW))return;
   fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(!d||!d.names||!d.sc)return;
-    var k=JSON.stringify({names:d.names,sc:d.sc,videos:d.videos||[],startedAt:d.startedAt||null,finishedAt:d.finishedAt||null,champs:d.champs||[],size:(d.size===16||d.size===12)?d.size:8,tname:d.tname||"",rules:typeof d.rules==="string"?d.rules:DEFAULT_RULES,gord:d.gord||[null,null,null,null],need:d.need===2?2:3});
+    var k=JSON.stringify({names:d.names,sc:d.sc,videos:d.videos||[],startedAt:d.startedAt||null,finishedAt:d.finishedAt||null,champs:d.champs||[],size:(d.size===16||d.size===12)?d.size:8,tname:d.tname||"",rules:typeof d.rules==="string"?d.rules:DEFAULT_RULES,gord:d.gord||[null,null,null,null],need:d.need===2?2:3,qn:d.qn===1?1:2});
     if(k===last)return;
-    last=k;names=d.names;sc=d.sc;videos=d.videos||[];startedAt=d.startedAt||null;finishedAt=d.finishedAt||null;champs=d.champs||[];size=(d.size===16||d.size===12)?d.size:8;gord=d.gord||[null,null,null,null];N=d.need===2?2:3;tname=d.tname||"";rules=typeof d.rules==="string"?d.rules:DEFAULT_RULES;while(sc.length<total())sc.push([0,0]);while(names.length<size)names.push("");
+    last=k;names=d.names;sc=d.sc;videos=d.videos||[];startedAt=d.startedAt||null;finishedAt=d.finishedAt||null;champs=d.champs||[];size=(d.size===16||d.size===12)?d.size:8;gord=d.gord||[null,null,null,null];N=d.need===2?2:3;QN=d.qn===1?1:2;tname=d.tname||"";rules=typeof d.rules==="string"?d.rules:DEFAULT_RULES;while(sc.length<total())sc.push([0,0]);while(names.length<size)names.push("");
     var a=document.activeElement;
     if(!(a&&a.closest&&a.closest('#names')))drawNames();
     draw();drawVideos();
@@ -197,7 +198,7 @@ function syncChampion(m,before){
 function full(){return names.every(function(n){return n.trim()})}
 function started(){return sc.some(function(x){return x[0]||x[1]})}
 function win(m){return sc[m][0]>=N?0:sc[m][1]>=N?1:-1}
-function KO(){return size===12?8:size}
+function KO(){return size===12?(QN===1?4:8):size}
 function OFF(){return size===12?12:0}
 function total(){return OFF()+KO()}
 function F(){return total()-2}
@@ -216,28 +217,32 @@ function gstand(g){
     R[a].fw+=sc[m][0];R[a].fl+=sc[m][1];R[b].fw+=sc[m][1];R[b].fl+=sc[m][0];
     if(w<0){done=false;continue}
     R[a].p++;R[b].p++;
-    var wi=w===0?a:b,li=w===0?b:a;R[wi].w++;R[wi].pts+=3;R[li].l++;
+    var wi=w===0?a:b,li=w===0?b:a;R[wi].w++;R[li].l++;
   }
+  R.forEach(function(r){r.pts=r.fw-r.fl});
+  function h2h(x,y){var k=(x+y===1)?0:(x+y===2)?1:2,w=win(3*g+k);if(w<0)return 0;return GP[k][w]===x?1:-1}
   function cmp(x,y){
     if(R[x].pts!==R[y].pts)return R[y].pts-R[x].pts;
-    var dx=R[x].fw-R[x].fl,dy=R[y].fw-R[y].fl;
-    if(dx!==dy)return dy-dx;
+    if(R[x].w!==R[y].w)return R[y].w-R[x].w;
+    var same=R.filter(function(r){return r.pts===R[x].pts&&r.w===R[x].w}).length;
+    if(same===2){var h=h2h(x,y);if(h)return -h}
     if(R[x].fw!==R[y].fw)return R[y].fw-R[x].fw;
     return 0;
   }
-  var o=[0,1,2].sort(cmp),tie=done&&(cmp(o[0],o[1])===0||cmp(o[1],o[2])===0),ov=gord[g];
+  var o=[0,1,2].sort(cmp),tie=done&&(cmp(o[0],o[1])===0||(QN===2&&cmp(o[1],o[2])===0)),ov=gord[g];
   if(done&&ov&&ov.length===3){o=ov.slice();tie=false}
   return {rows:R,order:o,done:done,tie:tie,ov:!!(done&&ov)};
 }
 function qual(g,pos){var st=gstand(g);if(!st.done||st.tie)return null;return st.rows[st.order[pos]].n||null}
-var QD=[[[0,0],[1,1]],[[2,0],[3,1]],[[1,0],[0,1]],[[3,0],[2,1]]];
-function qfParts(j){return QD[j].map(function(x){return qual(x[0],x[1])})}
-function qfSig(){return [0,1,2,3].map(function(j){return qfParts(j).join('|')})}
-function applyQF(qb){var qa=qfSig();for(var j=0;j<4;j++)if(qa[j]!==qb[j])reset(12+j)}
+var QD=[[[0,0],[1,1]],[[2,0],[3,1]],[[1,0],[0,1]],[[3,0],[2,1]]],QD1=[[[0,0],[1,0]],[[2,0],[3,0]]];
+function kr(){return QN===2?4:2}
+function qfParts(j){return (QN===2?QD:QD1)[j].map(function(x){return qual(x[0],x[1])})}
+function qfSig(){var a=[];for(var j=0;j<kr();j++)a.push(qfParts(j).join('|'));return a}
+function applyQF(qb){var qa=qfSig();for(var j=0;j<kr();j++)if(qa[j]!==qb[j])reset(12+j)}
 function parts(m){
   if(size===12){
     if(m<12){var g=(m/3)|0,pr=GP[m%3];return [nm(3*g+pr[0]),nm(3*g+pr[1])]}
-    if(m<16)return qfParts(m-12);
+    if(m<12+(QN===2?4:2))return qfParts(m-12);
   }else if(m<size/2)return [nm(m*2),nm(m*2+1)];
   if(m===T())return src(F()).map(function(x){var w=win(x);return w<0?null:parts(x)[1-w]});
   return src(m).map(function(x){var w=win(x);return w<0?null:parts(x)[w]});
@@ -246,11 +251,11 @@ function reset(m){if(m<0)return;sc[m]=[0,0];reset(nextOf(m));if(m===F()-2||m===F
 function gcard(g){
   var st=gstand(g),L='ABCD'.charAt(g),adm=canWrite&&st.done;
   var rows=st.order.map(function(ri,pos){
-    var r=st.rows[ri],q=st.done&&!st.tie&&pos<2;
-    return '<tr'+(q?' class="q"':'')+'><td>'+(pos+1)+'</td><td class="gn">'+(r.n?esc(r.n):'<span class="empty">TBD</span>')+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+r.fw+'-'+r.fl+'</td><td><b>'+r.pts+'</b></td>'+
+    var r=st.rows[ri],q=st.done&&!st.tie&&pos<QN;
+    return '<tr'+(q?' class="q"':'')+'><td>'+(pos+1)+'</td><td class="gn">'+(r.n?esc(r.n):'<span class="empty">TBD</span>')+'</td><td>'+r.p+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+r.fw+'-'+r.fl+'</td><td><b>'+(r.pts>0?'+':'')+r.pts+'</b></td>'+
       (adm?'<td class="ga"><button data-go="'+g+':'+pos+':-1"'+(pos===0?' disabled':'')+'>\u2191</button><button data-go="'+g+':'+pos+':1"'+(pos===2?' disabled':'')+'>\u2193</button></td>':'')+'</tr>';
   }).join('');
-  return '<div class="card g"><h2>Group '+L+'</h2><table class="gt"><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>L</th><th>Fights</th><th>Pts</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+  return '<div class="card g"><h2>Group '+L+'</h2><table class="gt"><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>L</th><th>Games</th><th>Pts</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
     (st.tie?'<p class="hint warn">'+(canWrite?'Tie on all tie-breakers. Use the arrows to set the order.':'Tie on all tie-breakers. The admin will set the order.')+'</p>':'')+
     (st.ov&&canWrite?'<p class="hint"><button class="btn" data-ga="'+g+'" style="height:30px;padding:0 10px;font-size:12px">Auto order</button> Manual order is set.</p>':'')+
     '<div class="gm">'+[0,1,2].map(function(k){return match(3*g+k)}).join('')+'</div></div>';
@@ -262,7 +267,7 @@ function drawGroups(){
   if(kt)kt.style.display=on?'block':'none';
   if(!on){el.style.display='none';el.innerHTML='';return}
   el.style.display='grid';
-  el.innerHTML='<div class="sec" style="grid-column:1/-1">Group Stage <span class="hint">3 points per match win. Top 2 of each group qualify.</span></div>'+[0,1,2,3].map(gcard).join('');
+  el.innerHTML='<div class="sec" style="grid-column:1/-1">Group Stage <span class="hint">+1 point per game won, -1 per game lost. Top '+QN+' of each group qualify.</span></div>'+[0,1,2,3].map(gcard).join('');
   el.querySelectorAll('button[data-go]').forEach(function(b){b.onclick=function(){
     var q=b.dataset.go.split(':').map(Number),g=q[0],pos=q[1],np=pos+q[2];
     if(np<0||np>2)return;
@@ -309,6 +314,8 @@ function draw(){
   var wr=document.querySelector('.wrap');if(wr)wr.style.maxWidth=size>=12?'1240px':'1000px';
   var sg=document.getElementById('seg');
   if(sg)sg.querySelectorAll('button').forEach(function(b){b.className=(+b.dataset.n===size?'on':'');b.disabled=!canWrite});
+  var s3=document.getElementById('seg3');
+  if(s3){s3.style.display=size===12?'inline-flex':'none';s3.querySelectorAll('button').forEach(function(b){b.className=(+b.dataset.n===QN?'on':'');b.disabled=!canWrite})}
   var s2=document.getElementById('seg2');
   if(s2)s2.querySelectorAll('button').forEach(function(b){b.className=(+b.dataset.n===N?'on':'');b.disabled=!canWrite});
   var tnn=document.getElementById('tnm');if(tnn){tnn.textContent=tname?'🏷 '+tname:'';tnn.style.display=tname?'block':'none'}
@@ -338,6 +345,12 @@ function drawNames(){
     };
   });
 }
+document.getElementById('seg3').onclick=function(e){
+  var b=e.target.closest('button');if(!b||!canWrite)return;
+  var n=+b.dataset.n;if(n===QN)return;
+  if(started()&&!confirm('All scores will be reset. Switch to '+n+' qualifier'+(n>1?'s':'')+' per group?'))return;
+  QN=n;resetRun();save();draw();
+};
 document.getElementById('seg2').onclick=function(e){
   var b=e.target.closest('button');if(!b||!canWrite)return;
   var n=+b.dataset.n;if(n===N)return;
