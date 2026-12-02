@@ -136,7 +136,7 @@ h3{margin:0 0 12px;font-family:var(--disp);font-weight:800;font-size:22px}
 <div class="modal" id="modal"><div class="mb"><h3 id="mtitle">📜 Rules</h3><div id="mbody"></div><div class="mact"><button class="btn pri" id="msave" style="display:none">Save</button><button class="btn" id="mclose">Close</button></div></div></div>
 </div>
 <script>
-var N=3,QN=2;
+var N=3,QN=2,gskip=[false,false,false,false];
 var DEFAULT_RULES="100 lvl system only\nFights to 3 win. Loser left.\nDC doesn't count, except you will kill all staff or destroy 100% of castle.\nBoth opponents must take a record and post it.";
 var size=8;
 function blankNames(){var a=[];for(var i=0;i<size;i++)a.push("");return a}
@@ -149,7 +149,7 @@ try{pw=localStorage.getItem('cb-admin')}catch(e){}
 function save(){schedule()}
 function schedule(){if(!canWrite)return;clearTimeout(wT);wT=setTimeout(function(){wT=null;push()},500)}
 function api(body){return fetch('/api/state',{method:'POST',headers:{'content-type':'application/json','x-admin-password':pw||''},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){j.status=r.status;return j})})}
-function cur(){return {names:names,sc:sc,videos:videos,startedAt:startedAt,finishedAt:finishedAt,champs:champs,size:size,tname:tname,rules:rules,gord:gord,need:N,qn:QN}}
+function cur(){return {names:names,sc:sc,videos:videos,startedAt:startedAt,finishedAt:finishedAt,champs:champs,size:size,tname:tname,rules:rules,gord:gord,need:N,qn:QN,gskip:gskip}}
 function push(){
   if(saving){dirtyW=true;return}
   saving=true;last=JSON.stringify(cur());
@@ -164,9 +164,9 @@ function load(){
   if(canWrite&&(saving||wT||dirtyW))return;
   fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(!d||!d.names||!d.sc)return;
-    var k=JSON.stringify({names:d.names,sc:d.sc,videos:d.videos||[],startedAt:d.startedAt||null,finishedAt:d.finishedAt||null,champs:d.champs||[],size:(d.size===16||d.size===12)?d.size:8,tname:d.tname||"",rules:typeof d.rules==="string"?d.rules:DEFAULT_RULES,gord:d.gord||[null,null,null,null],need:d.need===2?2:3,qn:d.qn===1?1:2});
+    var k=JSON.stringify({names:d.names,sc:d.sc,videos:d.videos||[],startedAt:d.startedAt||null,finishedAt:d.finishedAt||null,champs:d.champs||[],size:(d.size===16||d.size===12)?d.size:8,tname:d.tname||"",rules:typeof d.rules==="string"?d.rules:DEFAULT_RULES,gord:d.gord||[null,null,null,null],need:d.need===2?2:3,qn:d.qn===1?1:2,gskip:d.gskip||[false,false,false,false]});
     if(k===last)return;
-    last=k;names=d.names;sc=d.sc;videos=d.videos||[];startedAt=d.startedAt||null;finishedAt=d.finishedAt||null;champs=d.champs||[];size=(d.size===16||d.size===12)?d.size:8;gord=d.gord||[null,null,null,null];N=d.need===2?2:3;QN=d.qn===1?1:2;tname=d.tname||"";rules=typeof d.rules==="string"?d.rules:DEFAULT_RULES;while(sc.length<total())sc.push([0,0]);while(names.length<size)names.push("");
+    last=k;names=d.names;sc=d.sc;videos=d.videos||[];startedAt=d.startedAt||null;finishedAt=d.finishedAt||null;champs=d.champs||[];size=(d.size===16||d.size===12)?d.size:8;gord=d.gord||[null,null,null,null];N=d.need===2?2:3;QN=d.qn===1?1:2;gskip=d.gskip||[false,false,false,false];tname=d.tname||"";rules=typeof d.rules==="string"?d.rules:DEFAULT_RULES;while(sc.length<total())sc.push([0,0]);while(names.length<size)names.push("");
     var a=document.activeElement;
     if(!(a&&a.closest&&a.closest('#names')))drawNames();
     draw();drawVideos();
@@ -174,7 +174,7 @@ function load(){
 }
 function updateAuth(){var b=document.getElementById('adminbtn');if(b)b.textContent=canWrite?'Logout':'Admin Login'}
 function rerender(){drawNames();draw();drawVideos();updateAuth()}
-function resetRun(){sc=blank();startedAt=null;finishedAt=null;gord=[null,null,null,null]}
+function resetRun(){sc=blank();startedAt=null;finishedAt=null;gord=[null,null,null,null];gskip=[false,false,false,false]}
 function lastId(n){for(var i=champs.length-1;i>=0;i--){var e=champs[i];if(e.name===n&&e.id)return e.id;var a=[e.p2,e.p3];for(var j=0;j<2;j++)if(a[j]&&a[j].n===n&&a[j].id)return a[j].id}return ''}
 function stats(n){var w=0,l=0;for(var m=0;m<total();m++){var p=parts(m);for(var i=0;i<2;i++){if(p[i]&&p[i]===n){w+=sc[m][i];l+=sc[m][1-i]}}}return {w:w,l:l}}
 function mkp(n){var s=stats(n);return {n:n,id:lastId(n),w:s.w,l:s.l}}
@@ -229,9 +229,12 @@ function gstand(g){
     if(R[x].fw!==R[y].fw)return R[y].fw-R[x].fw;
     return 0;
   }
-  var o=[0,1,2].sort(cmp),tie=done&&(cmp(o[0],o[1])===0||(QN===2&&cmp(o[1],o[2])===0)),ov=gord[g];
-  if(done&&ov&&ov.length===3){o=ov.slice();tie=false}
-  return {rows:R,order:o,done:done,tie:tie,ov:!!(done&&ov)};
+  var lead=-1;R.forEach(function(r,i){if(r.w===2)lead=i});
+  var canSkip=QN===1&&!done&&lead>=0,skipped=canSkip&&!!gskip[g],fin=done||skipped;
+  var o=[0,1,2].sort(cmp),tie=fin&&(cmp(o[0],o[1])===0||(QN===2&&cmp(o[1],o[2])===0)),ov=gord[g];
+  if(skipped){o=[lead].concat(o.filter(function(i){return i!==lead}));tie=false}
+  if(fin&&ov&&ov.length===3){o=ov.slice();tie=false}
+  return {rows:R,order:o,done:fin,complete:done,tie:tie,ov:!!(fin&&ov),canSkip:canSkip,skipped:skipped,lead:lead};
 }
 function qual(g,pos){var st=gstand(g);if(!st.done||st.tie)return null;return st.rows[st.order[pos]].n||null}
 var QD=[[[0,0],[1,1]],[[2,0],[3,1]],[[1,0],[0,1]],[[3,0],[2,1]]],QD1=[[[0,0],[1,0]],[[2,0],[3,0]]];
@@ -256,6 +259,7 @@ function gcard(g){
       (adm?'<td class="ga"><button data-go="'+g+':'+pos+':-1"'+(pos===0?' disabled':'')+'>\u2191</button><button data-go="'+g+':'+pos+':1"'+(pos===2?' disabled':'')+'>\u2193</button></td>':'')+'</tr>';
   }).join('');
   return '<div class="card g"><h2>Group '+L+'</h2><table class="gt"><thead><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>L</th><th>Games</th><th>Pts</th>'+(adm?'<th></th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+    ((st.canSkip||st.skipped)?'<p class="hint">'+(st.skipped?'\u2705 '+esc(st.rows[st.lead].n)+' qualifies. The last match was skipped.':'\u2B50 '+esc(st.rows[st.lead].n)+' has won both matches, so first place is secured.')+(canWrite?' <button class="btn" data-skip="'+g+'" style="height:30px;padding:0 10px;font-size:12px">'+(st.skipped?'Undo skip':'Skip last match')+'</button>':'')+'</p>':'')+
     (st.tie?'<p class="hint warn">'+(canWrite?'Tie on all tie-breakers. Use the arrows to set the order.':'Tie on all tie-breakers. The admin will set the order.')+'</p>':'')+
     (st.ov&&canWrite?'<p class="hint"><button class="btn" data-ga="'+g+'" style="height:30px;padding:0 10px;font-size:12px">Auto order</button> Manual order is set.</p>':'')+
     '<div class="gm">'+[0,1,2].map(function(k){return match(3*g+k)}).join('')+'</div></div>';
@@ -273,6 +277,11 @@ function drawGroups(){
     if(np<0||np>2)return;
     var qb=qfSig(),o=gstand(g).order.slice(),t=o[pos];o[pos]=o[np];o[np]=t;
     gord[g]=o;applyQF(qb);save();draw();
+  }});
+  el.querySelectorAll('button[data-skip]').forEach(function(b){b.onclick=function(){
+    var g=+b.dataset.skip,st=gstand(g);
+    if(!confirm(st.skipped?'Undo skip? Knockout matches that depend on this group will be reset.':'Skip the last match of Group '+'ABCD'.charAt(g)+'? The leader will qualify now.'))return;
+    var qb=qfSig();gskip[g]=!st.skipped;applyQF(qb);save();draw();
   }});
   el.querySelectorAll('button[data-ga]').forEach(function(b){b.onclick=function(){var qb=qfSig();gord[+b.dataset.ga]=null;applyQF(qb);save();draw()}});
 }
