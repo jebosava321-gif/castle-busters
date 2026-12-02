@@ -14,7 +14,8 @@ async function redis(cmd) {
 
 function clean(s) {
   const size = s && (s.size === 16 || s.size === 12) ? s.size : 8;
-  const total = size === 12 ? 20 : size;
+  const qn = s && s.qn === 1 ? 1 : 2;
+  const total = size === 12 ? (qn === 1 ? 16 : 20) : size;
   if (!s || !Array.isArray(s.names) || s.names.length !== size || !Array.isArray(s.sc) || (s.sc.length !== total - 1 && s.sc.length !== total)) return null;
   const names = s.names.map((n) => String(n || "").slice(0, 20));
   const sc = s.sc.map((p) => {
@@ -31,7 +32,7 @@ function clean(s) {
   const champs = (Array.isArray(s.champs) ? s.champs : []).slice(-200)
     .map((c) => ({ name: String((c && c.name) || "").slice(0, 20), t: Number(c && c.t) || 0, id: String((c && c.id) || "").slice(0, 40), k: num(c && c.k), w: cnt(c && c.w), l: cnt(c && c.l), p2: person(c && c.p2), p3: person(c && c.p3), tn: String((c && c.tn) || "").slice(0, 40), ru: String((c && c.ru) || "").slice(0, 1000) }))
     .filter((c) => c.name);
-  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "", gord: Array.from({ length: 4 }, (_, g) => { const a = s.gord && s.gord[g]; return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((v) => a.map(Number).includes(v)) ? a.map(Number) : null; }), need: s.need === 2 ? 2 : 3 };
+  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "", gord: Array.from({ length: 4 }, (_, g) => { const a = s.gord && s.gord[g]; return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((v) => a.map(Number).includes(v)) ? a.map(Number) : null; }), need: s.need === 2 ? 2 : 3, qn };
 }
 
 module.exports = async (req, res) => {
