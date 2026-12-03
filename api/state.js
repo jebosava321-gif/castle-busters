@@ -32,7 +32,7 @@ function clean(s) {
   const champs = (Array.isArray(s.champs) ? s.champs : []).slice(-200)
     .map((c) => ({ name: String((c && c.name) || "").slice(0, 20), t: Number(c && c.t) || 0, id: String((c && c.id) || "").slice(0, 40), k: num(c && c.k), w: cnt(c && c.w), l: cnt(c && c.l), p2: person(c && c.p2), p3: person(c && c.p3), tn: String((c && c.tn) || "").slice(0, 40), ru: String((c && c.ru) || "").slice(0, 1000) }))
     .filter((c) => c.name);
-  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "", gord: Array.from({ length: 4 }, (_, g) => { const a = s.gord && s.gord[g]; return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((v) => a.map(Number).includes(v)) ? a.map(Number) : null; }), need: s.need === 2 ? 2 : 3, qn, gskip: Array.from({ length: 4 }, (_, g) => !!(s.gskip && s.gskip[g])) };
+  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "", gord: Array.from({ length: 4 }, (_, g) => { const a = s.gord && s.gord[g]; return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((v) => a.map(Number).includes(v)) ? a.map(Number) : null; }), need: s.need === 2 ? 2 : 3, qn, gskip: Array.from({ length: 4 }, (_, g) => !!(s.gskip && s.gskip[g])), nf: s.nf === 2 ? 2 : 3 };
 }
 
 module.exports = async (req, res) => {
