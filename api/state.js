@@ -13,9 +13,9 @@ async function redis(cmd) {
 }
 
 function clean(s) {
-  const size = s && (s.size === 16 || s.size === 12) ? s.size : 8;
+  const size = s && [6, 12, 16].includes(s.size) ? s.size : 8;
   const qn = s && s.qn === 1 ? 1 : 2;
-  const total = size === 12 ? (qn === 1 ? 16 : 20) : size;
+  const total = size === 6 ? 15 : size === 12 ? (qn === 1 ? 16 : 20) : size;
   if (!s || !Array.isArray(s.names) || s.names.length !== size || !Array.isArray(s.sc) || (s.sc.length !== total - 1 && s.sc.length !== total)) return null;
   const names = s.names.map((n) => String(n || "").slice(0, 20));
   const sc = s.sc.map((p) => {
@@ -33,10 +33,10 @@ function clean(s) {
     .map((c) => ({ name: String((c && c.name) || "").slice(0, 20), t: Number(c && c.t) || 0, id: String((c && c.id) || "").slice(0, 40), k: num(c && c.k), w: cnt(c && c.w), l: cnt(c && c.l), p2: person(c && c.p2), p3: person(c && c.p3), tn: String((c && c.tn) || "").slice(0, 40), ru: String((c && c.ru) || "").slice(0, 1000) }))
     .filter((c) => c.name);
   const n0 = s.need === 2 ? 2 : 3, nf0 = s.nf === 2 || s.nf === 3 ? s.nf : n0;
-  const rfd = { g: n0, r16: n0, qf: n0, sf: nf0, f: nf0, t: n0 };
+  const rfd = { g: n0, r16: n0, qf: n0, sf: nf0, f: nf0, t: n0, l: n0 };
   const rf = {};
-  ["g", "r16", "qf", "sf", "f", "t"].forEach((k) => { rf[k] = s.rf && (s.rf[k] === 2 || s.rf[k] === 3) ? s.rf[k] : rfd[k]; });
-  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "", gord: Array.from({ length: 4 }, (_, g) => { const a = s.gord && s.gord[g]; return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((v) => a.map(Number).includes(v)) ? a.map(Number) : null; }), rf, qn, gskip: Array.from({ length: 4 }, (_, g) => !!(s.gskip && s.gskip[g])) };
+  ["g", "r16", "qf", "sf", "f", "t", "l"].forEach((k) => { rf[k] = s.rf && (s.rf[k] === 2 || s.rf[k] === 3) ? s.rf[k] : rfd[k]; });
+  return { names, sc, videos, startedAt: num(s.startedAt), finishedAt: num(s.finishedAt), champs, size, tname: String(s.tname || "").slice(0, 40), rules: typeof s.rules === "string" ? s.rules.slice(0, 1000) : "", gord: Array.from({ length: 4 }, (_, g) => { const a = s.gord && s.gord[g]; return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((v) => a.map(Number).includes(v)) ? a.map(Number) : null; }), rf, qn, gskip: Array.from({ length: 4 }, (_, g) => !!(s.gskip && s.gskip[g])), lord: Array.isArray(s.lord) && s.lord.length === 6 && [0, 1, 2, 3, 4, 5].every((v) => s.lord.map(Number).includes(v)) ? s.lord.map(Number) : null };
 }
 
 module.exports = async (req, res) => {
